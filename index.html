@@ -161,6 +161,16 @@ setInterval(()=>{
   if(wachtOp&&Date.now()-wachtOp>12000){wachtOp=0;toon('wacht','Quiz niet gevonden','Klopt de code '+kamer+'? Of staat de quiz op de tv nog niet aan? We blijven het proberen.');
     const b=document.createElement('button');b.className='actie';b.textContent='Andere code invullen';b.onclick=()=>{bewaard.mee=false;bewaar();lijn&&lijn.stop();lijn=null;location.hash='';start()};m.append(b)}
 },100);
-addEventListener('hashchange',()=>{if(code()&&code()!==kamer){lijn&&lijn.stop();lijn=null;bewaard.mee=false;start()}});
-if(bewaard.mee&&bewaard.naam&&bewaard.kamer&&(!code()||code()===bewaard.kamer))meedoen();else start();
+addEventListener('hashchange',()=>{if(location.hash==='#test'){lijn&&lijn.stop();lijn=null;st=null;return test()}if(code()&&code()!==kamer){lijn&&lijn.stop();lijn=null;bewaard.mee=false;start()}});
+// Verbindingstest: open deze pagina met #test
+function test(){
+  scherm='test';m.className='mid';m.innerHTML='<h1>Verbindingstest</h1><p id="uitslag" role="status">Even geduld…</p><button class="actie" id="weer" hidden>Test opnieuw</button>';
+  $('#weer').onclick=test;const goed=[];let klaar=false;
+  const cs=BROKERS.map((url,i)=>{const c=mqtt.connect(url,{clientId:'nqt'+Math.random().toString(36).slice(2,12),connectTimeout:8000,reconnectPeriod:0}),t=PREFIX+'test/'+pid+i;
+    c.on('error',()=>{});c.on('connect',()=>c.subscribe(t,{qos:1},()=>c.publish(t,'hallo',{qos:1})));
+    c.on('message',()=>{goed[i]=true;if(BROKERS.every((_,j)=>goed[j]))eind()});return c});
+  const eind=()=>{if(klaar)return;klaar=true;const n=goed.filter(Boolean).length;cs.forEach(c=>c.end(true));$('#weer').hidden=false;
+    $('#uitslag').textContent=n===BROKERS.length?'Alles werkt: '+n+' van '+BROKERS.length+' servers bereikbaar.':n?'De quiz werkt, maar zonder reserve: '+n+' van '+BROKERS.length+' servers bereikbaar.':'Geen server bereikbaar. Probeer het op een ander netwerk, bijvoorbeeld 4G in plaats van wifi.'};
+  setTimeout(eind,10000)}
+if(location.hash==='#test')test();else if(bewaard.mee&&bewaard.naam&&bewaard.kamer&&(!code()||code()===bewaard.kamer))meedoen();else start();
 </script></body></html>
